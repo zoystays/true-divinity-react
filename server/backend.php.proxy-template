@@ -1,0 +1,74 @@
+<?php
+/**
+ * True Divinity Production Chatbox Proxy (Template — DO NOT DEPLOY WITHOUT APPROVAL)
+ * Preserves existing POST /backend.php contract:
+ *   Request:  application/x-www-form-urlencoded (question=...)
+ *   Success:  { "status": "success", "reply": "...", "buying_intent": false }
+ *   Error:    { "status": "error", "message": "..." }
+ */
+header('Content-Type: application/json; charset=utf-8');
+if (session_status() === PHP_SESSION_NONE) {
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => true,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+}
+
+$question = isset($_POST['question']) ? trim((string)$_POST['question']) : '';
+if ($question === '') {
+    echo json_encode(['status' => 'error', 'message' => 'Question cannot be empty.']);
+    exit;
+}
+
+$vpsUrl = getenv('TRUEDIVINITY_API_URL') ?: 'https://api.thetruedivinity.com/api/ai/chat';
+$apiKey = getenv('CHAT_API_KEY') ?: '';
+if ($apiKey === '') {
+    http_response_code(500);
+    echo json_encode(['status' => 'error', 'message' => 'Chat service is temporarily unavailable.']);
+    exit;
+}
+
+$cookieFile = sys_get_temp_dir() . '/td_sess_' . hash('sha256', session_id()) . '.cookie';
+$payload = json_encode(['message' => $question, 'stream' => false]);
+
+$ch = curl_init($vpsUrl);
+curl_setopt_array($ch, [
+    CURLOPT_POST => true,
+    CURLOPT_POSTFIELDS => $payload,
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CONNECTTIMEOUT => 5,
+    CURLOPT_TIMEOUT => 25,
+    CURLOPT_HTTPHEADER => [
+        'Content-Type: application/json',
+        'X-API-Key: ' . $apiKey,
+    ],
+    CURLOPT_COOKIEJAR => $cookieFile,
+    CURLOPT_COOKIEFILE => $cookieFile,
+    CURLOPT_SSL_VERIFYPEER => true,
+]);
+
+$response = curl_exec($ch);
+$httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+$curlErr = curl_error($ch);
+curl_close($ch);
+
+if ($response === false || $httpCode >= 500 || $httpCode === 0) {
+    echo json_encode(['status' => 'error', 'message' => 'Unable to reach the author chat service right now. Please try again.']);
+    exit;
+}
+
+$data = json_decode($response, true);
+if (!is_array($data) || !isset($data['reply'])) {
+    echo json_encode(['status' => 'error', 'message' => 'Invalid response from chat service.']);
+    exit;
+}
+
+echo json_encode([
+    'status' => 'success',
+    'reply' => (string)$data['reply'],
+    'buying_intent' => isset($data['buying_intent']) ? (bool)$data['buying_intent'] : false,
+], JSON_UNESCAPED_UNICODE);
