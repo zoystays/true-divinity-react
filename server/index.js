@@ -466,7 +466,10 @@ function requestsNonexistentVolume(message) {
 }
 
 function getOllamaHeaders() {
-  const headers = { 'Content-Type': 'application/json' };
+  const headers = {
+    'Content-Type': 'application/json',
+    'bypass-tunnel-reminder': 'true',
+  };
   const token = (process.env.OLLAMA_PROXY_TOKEN || '').trim();
   if (token) headers.Authorization = `Bearer ${token}`;
   return headers;
