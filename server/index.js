@@ -609,8 +609,7 @@ function getOrCreateChatSession(req, res) {
 
 function requireChatApiKey(req, res, next) {
   const configuredKey = process.env.CHAT_API_KEY || '';
-  const isProd = process.env.NODE_ENV === 'production';
-  if (!isProd && !configuredKey) return next();
+  if (!configuredKey) return next();
   const provided = String(req.get('x-api-key') || '');
   if (!configuredKey || provided.length !== configuredKey.length) {
     return res.status(401).json({ error: 'Unauthorized: invalid or missing API key.' });
