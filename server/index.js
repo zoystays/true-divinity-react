@@ -1016,7 +1016,7 @@ app.post('/api/ai/chat', requireChatApiKey, async (req, res) => {
 
   const ollamaBaseUrl = process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434';
   const ollamaPayload = {
-    model: process.env.OLLAMA_MODEL || 'llama3.2:1b',
+    model: process.env.OLLAMA_MODEL || 'qwen2.5:1.5b',
     stream: false,
     keep_alive: '30m',
     options: {
