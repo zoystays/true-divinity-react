@@ -277,7 +277,8 @@ function AppContent() {
     }
 
     try {
-      const res = await fetch('/api/ai/chat', {
+      const API_BASE = import.meta.env.VITE_API_URL || '';
+      const res = await fetch(`${API_BASE}/api/ai/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
