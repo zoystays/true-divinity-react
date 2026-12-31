@@ -465,13 +465,20 @@ function requestsNonexistentVolume(message) {
   return NONEXISTENT_VOLUME_PATTERN.test(message);
 }
 
+function getOllamaHeaders() {
+  const headers = { 'Content-Type': 'application/json' };
+  const token = (process.env.OLLAMA_PROXY_TOKEN || '').trim();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
 async function callOllamaWithRetry(ollamaBaseUrl, payload, maxRetries = 2) {
   let lastErr;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       const response = await fetch(`${ollamaBaseUrl}/api/chat`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getOllamaHeaders(),
         signal: AbortSignal.timeout(45000),
         body: JSON.stringify(payload),
       });
@@ -1136,7 +1143,7 @@ Return ONLY valid JSON: {"reply":"...","buying_intent":false}`,
       );
       const streamRes = await fetch(`${ollamaBaseUrl}/api/chat`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getOllamaHeaders(),
         body: JSON.stringify(ollamaPayload),
       });
       if (!streamRes.ok || !streamRes.body) {
@@ -1566,7 +1573,7 @@ app.listen(PORT, () => {
   const ollamaModel = process.env.OLLAMA_MODEL || 'qwen2.5:1.5b';
   fetch(`${ollamaBaseUrl}/api/chat`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: getOllamaHeaders(),
     signal: AbortSignal.timeout(15000),
     body: JSON.stringify({
       model: ollamaModel,
