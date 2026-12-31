@@ -1150,8 +1150,14 @@ Return ONLY valid JSON: {"reply":"...","buying_intent":false}`,
         body: JSON.stringify(ollamaPayload),
       });
       if (!streamRes.ok || !streamRes.body) {
-        const errData = await streamRes.json().catch(() => ({}));
-        return res.status(streamRes.status || 502).json({ error: errData.error || 'Local Ollama stream failed.' });
+        const ragFallbackText = relevant[0]?.text
+          ? (() => {
+              const cleaned = cleanSnippet(relevant[0].text).slice(0, 380);
+              const endIdx = Math.max(cleaned.lastIndexOf('.'), cleaned.lastIndexOf('!'), cleaned.lastIndexOf('?'));
+              return endIdx > 40 ? cleaned.slice(0, endIdx + 1).trim() : `${cleaned}.`;
+            })()
+          : 'I am here to help with questions about The True Divinity books and author Srichakra Gnaneswar.';
+        return sendEarly(ragFallbackText, Boolean(buyingIntentFallback));
       }
       res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
       res.setHeader('Cache-Control', 'no-cache');
