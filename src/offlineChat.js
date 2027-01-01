@@ -54,7 +54,10 @@ export async function loadChunksFromIndexedDB() {
 
 export async function hasOfflineKnowledge() {
   try {
-    let chunks = await loadChunksFromIndexedDB();
+    const withTimeout = (promise, ms, fallback = null) =>
+    Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(fallback), ms))]);
+
+  let chunks = await withTimeout(loadChunksFromIndexedDB().catch(() => []), 500, []);
     return chunks.length > 0;
   } catch {
     return false;
@@ -199,7 +202,10 @@ export async function generateOfflineReply(message, history = []) {
     };
   }
 
-  let chunks = await loadChunksFromIndexedDB();
+  const withTimeout = (promise, ms, fallback = null) =>
+    Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(fallback), ms))]);
+
+  let chunks = await withTimeout(loadChunksFromIndexedDB().catch(() => []), 500, []);
   if (!chunks.length && Array.isArray(bundledRag) && bundledRag.length) {
     chunks = bundledRag;
     saveChunksToIndexedDB(bundledRag).catch(() => {});
@@ -212,38 +218,37 @@ export async function generateOfflineReply(message, history = []) {
     };
   }
 
+  const offlineRagFallback = () => {
+    const top = retrieveOfflineChunks(question, chunks, 2);
+    if (!top.length) {
+      return {
+        reply: 'I am here to help with questions about The True Divinity books and author Srichakra Gnaneswar.',
+        buying_intent: false,
+        mode: 'offline-rag',
+      };
+    }
+    const raw = String(top[0].text || '').replace(/\s+/g, ' ').trim().slice(0, 420);
+    const endIdx = Math.max(raw.lastIndexOf('.'), raw.lastIndexOf('!'), raw.lastIndexOf('?'));
+    const clean = endIdx > 40 ? raw.slice(0, endIdx + 1).trim() : `${raw}.`;
+    return { reply: clean, buying_intent: false, mode: 'offline-rag' };
+  };
+
   if (!isWebGPUSupported()) {
-    return {
-      reply: 'Offline AI Not Supported on This Device (WebGPU is not available in this browser).',
-      buying_intent: false,
-      mode: 'offline-unsupported',
-    };
+    return offlineRagFallback();
   }
 
   try {
-    const adapter = await navigator.gpu.requestAdapter();
+    const adapter = await withTimeout(navigator.gpu.requestAdapter(), 1000, null);
     if (!adapter) {
-      return {
-        reply: 'Offline AI Not Supported on This Device (No WebGPU GPU adapter found).',
-        buying_intent: false,
-        mode: 'offline-unsupported',
-      };
+      return offlineRagFallback();
     }
-  } catch (gpuErr) {
-    return {
-      reply: `Offline AI Not Supported on This Device (WebGPU error: ${gpuErr?.message || 'Unknown'}).`,
-      buying_intent: false,
-      mode: 'offline-unsupported',
-    };
+  } catch {
+    return offlineRagFallback();
   }
 
   if (!engineInstance) {
     if (!isOfflineModelReady()) {
-      return {
-        reply: 'Offline AI Not Ready: Please connect to the internet and click "Prepare Offline AI" until the model download completes 100%.',
-        buying_intent: false,
-        mode: 'offline-not-ready',
-      };
+      return offlineRagFallback();
     }
     try {
       await initOfflineModel();
