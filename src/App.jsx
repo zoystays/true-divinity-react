@@ -229,13 +229,13 @@ function AppContent() {
       setAiStatus('Downloading Knowledge');
       setOfflineProgress('Fetching 413 chunks...');
       const API_BASE = import.meta.env.VITE_API_URL || '';
-      const res = await fetch(`${API_BASE}/api/ai/offline-knowledge`);
-      if (!res.ok) throw new Error(`/api/ai/offline-knowledge HTTP ${res.status}`);
-      const data = await res.json();
-      if (!Array.isArray(data.chunks) || data.chunks.length < 400) {
-        throw new Error('Incomplete knowledge package.');
+      const res = await fetch(`${API_BASE}/api/ai/offline-knowledge`).catch(() => null);
+      if (res && res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.chunks) && data.chunks.length >= 400) {
+          await saveChunksToIndexedDB(data.chunks);
+        }
       }
-      await saveChunksToIndexedDB(data.chunks);
       if (isWebGPUSupported()) {
         setAiStatus('Downloading AI Model');
         setOfflineProgress('Starting WebLLM...');
