@@ -1260,26 +1260,6 @@ function AppContent() {
                 Explore the wisdom of our four books
               </div>
             </div>
-            <button
-              type="button"
-              onClick={handlePrepareOffline}
-              style={{
-                backgroundColor: aiStatus === 'Offline AI' ? '#DCFCE7' : '#FFF7ED',
-                color: aiStatus === 'Offline AI' ? '#166534' : '#9A3412',
-                border: '1px solid #FED7AA',
-                borderRadius: '20px',
-                padding: '6px 14px',
-                fontSize: '12px',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              {aiStatus === 'Offline AI'
-                ? 'Offline AI Ready'
-                : aiStatus === 'Downloading Knowledge' || aiStatus === 'Downloading AI Model' || aiStatus === 'Initializing Local AI'
-                  ? `${aiStatus}...`
-                  : 'Prepare Offline AI'}
-            </button>
           </header>
 
           {/* Conversation Area */}
