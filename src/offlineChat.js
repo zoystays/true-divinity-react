@@ -1,4 +1,5 @@
 import { CreateMLCEngine } from '@mlc-ai/web-llm';
+import bundledRag from '../server/data/truedivinity-rag.json';
 
 export const OFFLINE_MODEL_ID = 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC';
 const DB_NAME = 'true-divinity-offline-db';
@@ -53,7 +54,7 @@ export async function loadChunksFromIndexedDB() {
 
 export async function hasOfflineKnowledge() {
   try {
-    const chunks = await loadChunksFromIndexedDB();
+    let chunks = await loadChunksFromIndexedDB();
     return chunks.length > 0;
   } catch {
     return false;
@@ -198,7 +199,11 @@ export async function generateOfflineReply(message, history = []) {
     };
   }
 
-  const chunks = await loadChunksFromIndexedDB();
+  let chunks = await loadChunksFromIndexedDB();
+  if (!chunks.length && Array.isArray(bundledRag) && bundledRag.length) {
+    chunks = bundledRag;
+    saveChunksToIndexedDB(bundledRag).catch(() => {});
+  }
   if (!chunks.length) {
     return {
       reply: 'Offline knowledge base is not downloaded yet. Please connect to the internet once and click "Prepare Offline AI".',
