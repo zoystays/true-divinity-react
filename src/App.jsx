@@ -359,20 +359,9 @@ function AppContent() {
         err?.name === 'TimeoutError' ||
         err?.name === 'TypeError';
       if (isConnErr) {
-        const kbReady = await hasOfflineKnowledge();
-        if (kbReady && (isOfflineModelReady() || !isWebGPUSupported())) {
-          setAiStatus('Offline AI');
-          const offlineRes = await generateOfflineReply(trimmed, chatMessages);
-          setChatMessages((prev) => [...prev, { sender: 'Author', text: offlineRes.reply }]);
-          return;
-        }
-        setChatMessages((prev) => [
-          ...prev,
-          {
-            sender: 'Author',
-            text: 'Backend is unreachable and Offline AI is not ready. Please connect to the internet and click "Prepare Offline AI".',
-          },
-        ]);
+        setAiStatus('Offline AI');
+        const offlineRes = await generateOfflineReply(trimmed, chatMessages);
+        setChatMessages((prev) => [...prev, { sender: 'Author', text: offlineRes.reply }]);
         return;
       }
       setChatMessages((prev) => [
