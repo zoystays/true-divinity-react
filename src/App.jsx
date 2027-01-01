@@ -1262,7 +1262,7 @@ function AppContent() {
             </div>
             <button
               type="button"
-              onClick={handlePrepareOfflineAi}
+              onClick={handlePrepareOffline}
               style={{
                 backgroundColor: aiStatus === 'Offline AI' ? '#DCFCE7' : '#FFF7ED',
                 color: aiStatus === 'Offline AI' ? '#166534' : '#9A3412',
