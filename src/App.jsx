@@ -236,7 +236,7 @@ function AppContent() {
           await saveChunksToIndexedDB(data.chunks);
         }
       }
-      if (isWebGPUSupported()) {
+      if (isWebGPUSupported() && navigator.onLine) {
         setAiStatus('Downloading AI Model');
         setOfflineProgress('Starting WebLLM...');
         await initOfflineModel((report) => {
