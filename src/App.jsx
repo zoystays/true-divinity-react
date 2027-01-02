@@ -1289,10 +1289,6 @@ function AppContent() {
                   AI FOR BOOKS &amp; AUTHOR
                 </div>
               </div>
-              <div style={{ height: '28px', width: '1px', backgroundColor: '#E5E7EB' }} />
-              <div style={{ fontStyle: 'italic', fontFamily: 'Georgia, serif', fontSize: '14.5px', color: '#374151' }}>
-                Explore the wisdom of our four books
-              </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
               {!chatMinimized ? (
