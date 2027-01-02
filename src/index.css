@@ -772,16 +772,28 @@ button {
     display: inline-flex !important;
   }
   .td-chat-overlay {
-    inset: 0 !important;
-    width: 100vw !important;
-    max-width: 100vw !important;
-    height: 100vh !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
-    margin: 0 !important;
+    inset: auto !important;
+    top: 10px !important;
+    left: 10px !important;
+    right: 10px !important;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    width: min(calc(100vw - 20px), 390px) !important;
+    max-width: calc(100% - 20px) !important;
+    margin: 0 0 0 auto !important;
     box-sizing: border-box !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
+    height: auto !important;
+    max-height: calc(100dvh - 20px) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18) !important;
+  }
+  .td-chat-overlay header {
+    padding: 10px 12px !important;
+  }
+  .td-chat-overlay main {
+    padding: 10px 12px !important;
+  }
+  .td-chat-overlay footer {
+    padding: 8px 10px !important;
   }
   .td-chat-overlay.td-chat-minimized {
     max-height: none !important;
@@ -789,5 +801,40 @@ button {
   .td-chat-overlay .td-chat-send {
     padding: 0 14px !important;
     font-size: 13px !important;
+  }
+}
+
+@media (max-width: 260px) {
+  .td-chat-overlay footer form {
+    padding: 4px 6px !important;
+    gap: 4px !important;
+  }
+  .td-chat-overlay footer form > span {
+    display: none !important;
+  }
+  .td-chat-overlay .td-chat-mic {
+    width: 30px !important;
+    height: 32px !important;
+    font-size: 13px !important;
+  }
+  .td-chat-overlay .td-chat-send {
+    padding: 0 8px !important;
+    height: 32px !important;
+    font-size: 11px !important;
+  }
+}
+
+@media (max-width: 260px) {
+  html, body {
+    overflow-x: hidden !important;
+    max-width: 100vw !important;
+  }
+  .td-chat-overlay header {
+    padding: 8px 10px !important;
+  }
+  .td-chat-overlay header * {
+    max-width: 100% !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
   }
 }
