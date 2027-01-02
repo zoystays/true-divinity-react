@@ -894,3 +894,30 @@ button {
     margin: 0 auto !important;
   }
 }
+
+/* Mobile website header: Logo (left) -> Login -> Hamburger (right) in one row */
+@media (max-width: 768px) {
+  .navbar-inner {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+  .navbar-inner > a,
+  .navbar-inner > .brand {
+    order: 1 !important;
+    flex: 1 !important;
+    min-width: 0 !important;
+  }
+  .navbar-inner > button:not([aria-expanded]),
+  .navbar-inner > .login-btn {
+    order: 2 !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .navbar-inner > button[aria-expanded] {
+    order: 3 !important;
+    flex-shrink: 0 !important;
+  }
+}
