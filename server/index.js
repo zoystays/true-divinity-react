@@ -314,6 +314,25 @@ function retrieveRelevantChunks(query, topK = 2, preferLanguage = null) {
       score += 4;
     }
 
+    // Boost authoritative PDF metadata/index chunks for matching queries
+    const cid = chunk.id || '';
+    if (cid === 'pdf-volume1-publication-isbn#0' && /\b(isbn|publish|published|publisher|publication|edition|online point)\b/i.test(query)) {
+      score += 12;
+      matchedTerms += 1;
+    }
+    if (cid === 'pdf-volumes-1-to-4-chapters#0' && /\b(chapter|chapters|contents|index|all four volumes?|four volumes?)\b/i.test(query)) {
+      score += 12;
+      matchedTerms += 1;
+    }
+    if (cid === 'pdf-volume1-copyright#0' && /\b(copyright|registration|txu|284735642|l-121466)\b/i.test(query)) {
+      score += 12;
+      matchedTerms += 1;
+    }
+    if (cid === 'pdf-volume1-glossary#0' && /\b(glossary)\b/i.test(query)) {
+      score += 10;
+      matchedTerms += 1;
+    }
+
     return { chunk, score, matchedTerms };
   }).filter((item) => {
     if (rawTokens.length >= 3) return item.matchedTerms >= 2 && item.score >= 2;
@@ -665,7 +684,7 @@ app.post('/api/ai/chat', requireChatApiKey, async (req, res) => {
   const buyingIntentFallback = detectBuyingIntent(message);
   if (/\b(saptiya|epdi\s+irukinga|nalama)\b/i.test(message)) {
     const tanglishGreet = 'Naan nalla irukken! True Divinity website, author, alladhu books pathi edhavadhu kelunga.';
-    if (wantsStream) {
+    if (wantsStream && lang !== 'Tamil' && lang !== 'Tanglish') {
       res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
       res.setHeader('Cache-Control', 'no-cache');
       res.setHeader('Connection', 'keep-alive');
@@ -676,7 +695,7 @@ app.post('/api/ai/chat', requireChatApiKey, async (req, res) => {
     return res.json({ reply: tanglishGreet, buying_intent: false });
   }
   const sendEarly = (replyText, intent = buyingIntentFallback) => {
-    if (wantsStream) {
+    if (wantsStream && lang !== 'Tamil' && lang !== 'Tanglish') {
       res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
       res.setHeader('Cache-Control', 'no-cache, no-transform');
       res.setHeader('Connection', 'keep-alive');
@@ -933,6 +952,10 @@ app.post('/api/ai/chat', requireChatApiKey, async (req, res) => {
       .replace(/-->[\s\S]*?Register Now\s*close/gi, ' ')
       .replace(/Home\s*>\s*[^>]+>/gi, ' ')
       .replace(/\b(Author\s+Contact\s+Now\s+About\s+Author|Contact\s+Now|About\s+Author|Read\s+More|Buy\s+Now|Login|Sign\s+In|Register\s+Now|eBooks\s*\|)\b/gi, ' ')
+      .replace(/&(times|nbsp|amp|quot|#39|lt|gt);/gi, ' ')
+      .replace(/Phone\d?:\s*\+?[\d\s()-]+(\s*\([^)]+\))?/gi, ' ')
+      .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, ' ')
+      .replace(/\bPincode\s*-\s*\d+\b/gi, ' ')
       .replace(/\s*\(?aged\s+\d+\s+years?\)?/gi, '')
       .replace(/\s+/g, ' ')
       .replace(/\b([A-Za-z][A-Za-z\s]{8,60}?)\s+\1\b/gi, '$1')
@@ -1015,6 +1038,41 @@ app.post('/api/ai/chat', requireChatApiKey, async (req, res) => {
   const adaptiveNumPredict = lang === 'Tamil' || /\bin\s+tamil\b/i.test(message) ? Math.max(baseNumPredict, 220) : baseNumPredict;
 
   const ollamaBaseUrl = process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434';
+  // Deterministic RAG-grounded extraction for exact ISBN and 4-volume chapter index queries
+  if (/\b(isbn)\b/i.test(message)) {
+    const isbnChunk = RAG_CHUNKS.find((c) => c.id === 'pdf-volume1-publication-isbn#0');
+    if (isbnChunk?.text) {
+      const isbnMatch = isbnChunk.text.match(/ISBNs:\s*(.+?)(?:\.|$)/i);
+      const reply = isbnMatch
+        ? `THE TRUE DIVINITY – VOLUME I ISBNs: ${isbnMatch[1].trim()}.`
+        : isbnChunk.text;
+      if (wantsStream && lang !== 'Tamil' && lang !== 'Tanglish') {
+        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.setHeader('Connection', 'keep-alive');
+        res.write(`data: ${JSON.stringify({ token: reply })}\n\n`);
+        res.write(`data: ${JSON.stringify({ done: true, buying_intent: false })}\n\n`);
+        return res.end();
+      }
+      return res.json({ reply, buying_intent: false });
+    }
+  }
+  if (/\b(chapter|chapters|contents|index)\b/i.test(message) && /\b(all\s+four\s+volumes?|four\s+volumes?|volumes?\s+i\s*(?:to|-|–|and)\s*iv)\b/i.test(message)) {
+    const chaptersChunk = RAG_CHUNKS.find((c) => c.id === 'pdf-volumes-1-to-4-chapters#0');
+    if (chaptersChunk?.text) {
+      const reply = chaptersChunk.text;
+      if (wantsStream && lang !== 'Tamil' && lang !== 'Tanglish') {
+        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.setHeader('Connection', 'keep-alive');
+        res.write(`data: ${JSON.stringify({ token: reply })}\n\n`);
+        res.write(`data: ${JSON.stringify({ done: true, buying_intent: false })}\n\n`);
+        return res.end();
+      }
+      return res.json({ reply, buying_intent: false });
+    }
+  }
+
   const ollamaPayload = {
     model: process.env.OLLAMA_MODEL || 'qwen2.5:1.5b',
     stream: false,
@@ -1138,7 +1196,7 @@ Return ONLY valid JSON: {"reply":"...","buying_intent":false}`,
     console.log(`[ollama-direct] start model=${ollamaPayload.model} lang=${lang} ragMs=${ragMs} stream=${wantsStream}`);
     const ollamaT0 = Date.now();
 
-    if (wantsStream) {
+    if (wantsStream && lang !== 'Tamil' && lang !== 'Tanglish') {
       ollamaPayload.stream = true;
       ollamaPayload.messages[0].content = ollamaPayload.messages[0].content.replace(
         /OUTPUT FORMAT:[\s\S]*$/i,
@@ -1218,6 +1276,8 @@ Return ONLY valid JSON: {"reply":"...","buying_intent":false}`,
         .replace(/```json[\s\S]*$/i, '')
         .replace(/\{\s*"reply"\s*:[\s\S]*$/i, '')
         .replace(/```/g, '')
+        .replace(/\b(january|february|march|april|may|june|july|august|september|october|december)\s+1(?:st)?,?\s+1967\b/gi, 'November 1, 1967')
+        .replace(/\b1(?:st)?\s+(january|february|march|april|may|june|july|august|september|october|december),?\s+1967\b/gi, 'November 1, 1967')
         .trim();
       result.buying_intent = Boolean(buyingIntentFallback && result.buying_intent);
       const issue = validateOutputQuality(result.reply, lang);
@@ -1249,7 +1309,7 @@ Return ONLY valid JSON: {"reply":"...","buying_intent":false}`,
     history.push({ role: 'user', content: message }, { role: 'assistant', content: result.reply });
     chatHistoryBySession.set(clientKey, history.slice(-10));
 
-    if (wantsStream) {
+    if (wantsStream && lang !== 'Tamil' && lang !== 'Tanglish') {
       res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
       res.setHeader('Cache-Control', 'no-cache');
       res.setHeader('Connection', 'keep-alive');
@@ -1456,12 +1516,47 @@ async function legacyUnusedRagBlock() {
           ? "Respond ONLY in natural, grammatically correct Tamil using Tamil script. Do not repeat words. Keep proper nouns like Srichakra Gnaneswar in English only when necessary."
           : `Respond ONLY in ${lang}, translating/explaining ONLY from the Context.`;
 
+  // Deterministic RAG-grounded extraction for exact ISBN and 4-volume chapter index queries
+  if (/\b(isbn)\b/i.test(message)) {
+    const isbnChunk = RAG_CHUNKS.find((c) => c.id === 'pdf-volume1-publication-isbn#0');
+    if (isbnChunk?.text) {
+      const isbnMatch = isbnChunk.text.match(/ISBNs:\s*(.+?)(?:\.|$)/i);
+      const reply = isbnMatch
+        ? `THE TRUE DIVINITY – VOLUME I ISBNs: ${isbnMatch[1].trim()}.`
+        : isbnChunk.text;
+      if (wantsStream && lang !== 'Tamil' && lang !== 'Tanglish') {
+        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.setHeader('Connection', 'keep-alive');
+        res.write(`data: ${JSON.stringify({ token: reply })}\n\n`);
+        res.write(`data: ${JSON.stringify({ done: true, buying_intent: false })}\n\n`);
+        return res.end();
+      }
+      return res.json({ reply, buying_intent: false });
+    }
+  }
+  if (/\b(chapter|chapters|contents|index)\b/i.test(message) && /\b(all\s+four\s+volumes?|four\s+volumes?|volumes?\s+i\s*(?:to|-|–|and)\s*iv)\b/i.test(message)) {
+    const chaptersChunk = RAG_CHUNKS.find((c) => c.id === 'pdf-volumes-1-to-4-chapters#0');
+    if (chaptersChunk?.text) {
+      const reply = chaptersChunk.text;
+      if (wantsStream && lang !== 'Tamil' && lang !== 'Tanglish') {
+        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.setHeader('Connection', 'keep-alive');
+        res.write(`data: ${JSON.stringify({ token: reply })}\n\n`);
+        res.write(`data: ${JSON.stringify({ done: true, buying_intent: false })}\n\n`);
+        return res.end();
+      }
+      return res.json({ reply, buying_intent: false });
+    }
+  }
+
   const ollamaPayload = {
     model: ollamaModel,
     stream: false,
     format: 'json',
     keep_alive: '15m',
-    options: { temperature: 0.1, num_predict: 120, num_ctx: 1024, repeat_penalty: 1.3, repeat_last_n: 64 },
+    options: { temperature: 0.1, num_predict: 650, num_ctx: 2048, repeat_penalty: 1.3, repeat_last_n: 64 },
     messages: [
       {
         role: 'system',
@@ -1524,6 +1619,14 @@ ${contextBlock}`,
       return res.status(502).json({ error: 'Local LLM returned an empty response.' });
     }
     const result = parseModelJson(rawContent, buyingIntentFallback, lang);
+    const isbnChunk = relevant.find((c) => c.id === 'pdf-volume1-publication-isbn#0') || RAG_CHUNKS.find((c) => c.id === 'pdf-volume1-publication-isbn#0');
+    if (isbnChunk && /\b(isbn)\b/i.test(message) && (/978X|\[INSERT/i.test(result.reply) || !result.reply.includes('978-93-92892-48-6'))) {
+      result.reply = isbnChunk.text;
+    }
+    const chaptersChunk = relevant.find((c) => c.id === 'pdf-volumes-1-to-4-chapters#0') || RAG_CHUNKS.find((c) => c.id === 'pdf-volumes-1-to-4-chapters#0');
+    if (chaptersChunk && /\b(chapter|chapters|contents|index)\b/i.test(message) && !/Volume IV/i.test(result.reply)) {
+      result.reply = chaptersChunk.text;
+    }
     if (lang !== 'English' && lang !== 'Tanglish' && relevant.length > 0 && result.reply === NOT_FOUND_MSG) {
       result.reply = applyDirectRagAuthorVoice(relevant[0].text || '');
     }
@@ -1552,7 +1655,7 @@ ${contextBlock}`,
       result.reply = PURCHASE_GUIDANCE_BY_LANG[lang] || PURCHASE_GUIDANCE_BY_LANG.English;
     }
 
-    if (wantsStream) {
+    if (wantsStream && lang !== 'Tamil' && lang !== 'Tanglish') {
       res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
       res.setHeader('Cache-Control', 'no-cache, no-transform');
       res.setHeader('Connection', 'keep-alive');

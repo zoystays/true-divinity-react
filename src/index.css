@@ -762,3 +762,34 @@ button {
     font-size: 13px;
   }
 }
+
+/* Mobile Chatbox Responsiveness (<= 768px) */
+@media (max-width: 768px) {
+  .td-chat-bottom-bar {
+    display: none !important;
+  }
+  .td-chat-fab {
+    display: inline-flex !important;
+  }
+  .td-chat-overlay {
+    inset: auto !important;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: 390px !important;
+    margin-left: auto !important;
+    box-sizing: border-box !important;
+    height: auto !important;
+    max-height: calc(100dvh - 30px) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18) !important;
+  }
+  .td-chat-overlay.td-chat-minimized {
+    max-height: none !important;
+  }
+  .td-chat-overlay .td-chat-send {
+    padding: 0 14px !important;
+    font-size: 13px !important;
+  }
+}

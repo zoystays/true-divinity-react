@@ -1118,8 +1118,40 @@ function AppContent() {
       </footer>
 
       {!chatOpen && (
-        <form
-          onSubmit={(e) => {
+        <>
+          <button
+            type="button"
+            className="td-chat-fab"
+            onClick={() => {
+              setChatOpen(true);
+              setChatMinimized(false);
+            }}
+            aria-label="Open True Divinity AI Chat"
+            style={{
+              position: 'fixed',
+              bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
+              right: '16px',
+              zIndex: 210,
+              backgroundColor: '#ea580c',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: '999px',
+              padding: '12px 18px',
+              fontWeight: 700,
+              fontSize: '14px',
+              boxShadow: '0 8px 24px rgba(234, 88, 12, 0.35)',
+              cursor: 'pointer',
+              display: 'none',
+              alignItems: 'center',
+              gap: '8px',
+            }}
+          >
+            <span>💬</span>
+            <span>Chat AI</span>
+          </button>
+          <form
+            className="td-chat-bottom-bar"
+            onSubmit={(e) => {
             setChatOpen(true);
             handleSend(e);
           }}
@@ -1197,11 +1229,13 @@ function AppContent() {
           >
             Send
           </button>
-        </form>
+          </form>
+        </>
       )}
 
       {chatOpen && (
         <div
+          className={`td-chat-overlay${chatMinimized ? ' td-chat-minimized' : ''}`}
           style={{
             position: 'fixed',
             inset: 0,
@@ -1260,10 +1294,83 @@ function AppContent() {
                 Explore the wisdom of our four books
               </div>
             </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+              {!chatMinimized ? (
+                <button
+                  type="button"
+                  onClick={() => setChatMinimized(true)}
+                  aria-label="Minimize chat"
+                  title="Minimize"
+                  style={{
+                    backgroundColor: '#F3F4F6',
+                    color: '#374151',
+                    border: 'none',
+                    borderRadius: '8px',
+                    width: '32px',
+                    height: '32px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  ─
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setChatMinimized(false)}
+                  aria-label="Restore chat"
+                  title="Restore"
+                  style={{
+                    backgroundColor: '#F3F4F6',
+                    color: '#374151',
+                    border: 'none',
+                    borderRadius: '8px',
+                    width: '32px',
+                    height: '32px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  ▢
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setChatOpen(false);
+                  setChatMinimized(false);
+                }}
+                aria-label="Close chat"
+                title="Close"
+                style={{
+                  backgroundColor: '#FEE2E2',
+                  color: '#DC2626',
+                  border: 'none',
+                  borderRadius: '8px',
+                  width: '32px',
+                  height: '32px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                ✕
+              </button>
+            </div>
           </header>
 
-          {/* Conversation Area */}
-          <main
+          {!chatMinimized && (
+            <>
+              {/* Conversation Area */}
+              <main
             style={{
               flex: 1,
               overflowY: 'auto',
@@ -1407,8 +1514,10 @@ function AppContent() {
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 placeholder="Type a question or speak..."
+                className="td-chat-input"
                 style={{
                   flex: 1,
+                  minWidth: 0,
                   border: 'none',
                   fontSize: '14.5px',
                   color: '#111827',
@@ -1421,7 +1530,9 @@ function AppContent() {
                 onClick={handleMicClick}
                 disabled={chatLoading}
                 aria-label="Voice input"
+                className="td-chat-mic"
                 style={{
+                  flexShrink: 0,
                   backgroundColor: listening ? '#ef4444' : '#F1F5F9',
                   color: listening ? '#ffffff' : '#475569',
                   border: 'none',
@@ -1440,7 +1551,10 @@ function AppContent() {
                 type="submit"
                 disabled={chatLoading}
                 aria-label="Send message"
+                className="td-chat-send"
                 style={{
+                  flexShrink: 0,
+                  whiteSpace: 'nowrap',
                   backgroundColor: '#EA580C',
                   color: '#FFFFFF',
                   border: 'none',
@@ -1459,6 +1573,8 @@ function AppContent() {
               </button>
             </form>
           </footer>
+            </>
+          )}
         </div>
       )}
 
