@@ -765,11 +765,32 @@ button {
 
 /* Mobile Chatbox Responsiveness (<= 768px) */
 @media (max-width: 768px) {
-  .td-chat-bottom-bar {
+  .td-chat-fab {
     display: none !important;
   }
-  .td-chat-fab {
-    display: inline-flex !important;
+  .td-chat-bottom-bar {
+    display: flex !important;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 6px !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+  }
+  .td-chat-bottom-bar input {
+    min-width: 0 !important;
+    flex: 1 !important;
+    padding: 8px 12px !important;
+    font-size: 14px !important;
+  }
+  .td-chat-bottom-bar button[type="button"] {
+    width: 36px !important;
+    height: 36px !important;
+    flex-shrink: 0 !important;
+  }
+  .td-chat-bottom-bar button[type="submit"] {
+    padding: 8px 14px !important;
+    font-size: 13px !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
   }
   html:has(.td-chat-overlay),
   body:has(.td-chat-overlay) {
@@ -840,5 +861,25 @@ button {
     max-width: 100% !important;
     overflow-wrap: anywhere !important;
     word-break: break-word !important;
+  }
+}
+
+/* Mobile Available Languages single-column vertical layout (<= 768px) */
+@media (max-width: 768px) {
+  .languages-section > div {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+  .languages-section button,
+  .languages-section a {
+    width: min(100%, 280px) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    margin: 0 auto !important;
   }
 }
