@@ -1239,8 +1239,8 @@ function AppContent() {
           style={{
             position: 'fixed',
             inset: 0,
-            width: '100vw',
-            height: '100vh',
+            width: 'auto',
+            height: 'auto',
             backgroundColor: '#FFF9F2',
             zIndex: 210,
             display: 'flex',
